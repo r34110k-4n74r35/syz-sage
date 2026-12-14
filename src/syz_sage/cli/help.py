@@ -29,11 +29,6 @@ def _style(value: str, *, stream: _Writer, tone: str = "heading") -> str:
 class HelpFormatter(argparse.HelpFormatter):
     """Wrap prose while keeping examples on separate, indented lines."""
 
-    def __init__(self, *args: Any, **kwargs: Any) -> None:
-        if sys.version_info >= (3, 14):
-            kwargs["color"] = False
-        super().__init__(*args, **kwargs)
-
     def _fill_text(self, text: str, width: int, indent: str) -> str:
         if "\n" not in text:
             return super()._fill_text(text, width, indent)
@@ -68,7 +63,7 @@ class HelpParser(argparse.ArgumentParser):
     """Keep format_help plain; style printing for the actual destination stream."""
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
-        kwargs.setdefault("formatter_class", HelpFormatter)
+        kwargs.setdefault("formatter_class", self._make_formatter)
         # Python 3.14 has its own help colors; use one consistent implementation
         # across every supported Python version and respect the chosen stream.
         if sys.version_info >= (3, 14):
@@ -78,10 +73,10 @@ class HelpParser(argparse.ArgumentParser):
         self._positionals.title = "Arguments"
         self._optionals.title = "Options"
 
-    def _get_formatter(self) -> argparse.HelpFormatter:
+    def _make_formatter(self, prog: str) -> HelpFormatter:
         width = terminal_width(cast(TextIO | None, self._help_stream))
         return HelpFormatter(
-            prog=self.prog,
+            prog=prog,
             width=width,
             max_help_position=min(30, max(12, width // 3)),
         )
